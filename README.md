@@ -1,6 +1,6 @@
 # aultts
 
-**aultts — an ultra lightweight TTS.**
+**aultts — an ultra lightweight TTS with on-device Android, Rust, and Python inference.**
 
 An open-source inference stack with an Android app, Rust crates, Python package,
 and pre-exported model weights. The M2 frontend handles text normalization and
