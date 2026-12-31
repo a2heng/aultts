@@ -1,19 +1,14 @@
 "use strict";
 
 const SR = 24000;
-
-// Only light (Q8) weights are used on the web.
-const BASE_ASSETS = [
-  ["frontend.bin", "weights/frontend.bin"],
-  ["ids_v3.tsv", "weights/ids_v3.tsv"],
-  ["zh_tagger.fst", "weights/zh_tagger.fst"],
-  ["zh_verbalizer.fst", "weights/zh_verbalizer.fst"],
-  ["backend_NV1_light.bin", "weights/backend_NV1_light.bin"],
-];
-const NAN1_ASSET = ["backend_NAN1_light.bin", "weights/backend_NAN1_light.bin"];
-const EN_ASSETS = [
-  ["en_tagger.fst", "weights/en_tagger.fst"],
-  ["en_verbalizer.fst", "weights/en_verbalizer.fst"],
+const PACK_MAGIC = "AULTTS01";
+const VOICE_PACKS = {
+  "0": { file: "NV1.pack", entry: "backend_NV1_light.bin", label: "NV1" },
+  "1": { file: "NAN1.pack", entry: "backend_NAN1_light.bin", label: "NAN1" },
+};
+const COMMON_FILES = [
+  "frontend.bin", "ids_v3.tsv", "zh_tagger.fst", "zh_verbalizer.fst",
+  "en_tagger.fst", "en_verbalizer.fst",
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -32,10 +27,9 @@ const downloadEl = $("download");
 
 let wasm = null;
 let ready = false;
-let nan1Loaded = false;
-let nan1Promise = null;
-let enLoaded = false;
-let enPromise = null;
+let initialized = false;
+const loadedVoices = new Set();
+const voicePromises = new Map();
 
 function fmtSpeed(v) { return v.toFixed(2) + "×"; }
 function fmtPitch(v) { return (v >= 0 ? "+" : "") + v.toFixed(2) + " 半音"; }
@@ -93,8 +87,32 @@ async function fetchWithProgress(url, onChunk) {
   return out;
 }
 
-async function uploadAsset(name, url, onChunk) {
-  const data = await fetchWithProgress(url, onChunk);
+async function gunzip(bytes) {
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("此浏览器不支持 gzip 解压（DecompressionStream）");
+  }
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+function parsePack(buf) {
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let off = 0;
+  const magic = new TextDecoder("ascii").decode(buf.subarray(0, 8));
+  off = 8;
+  if (magic !== PACK_MAGIC) throw new Error("权重包格式错误");
+  const count = view.getUint32(off, true); off += 4;
+  const entries = new Map();
+  for (let i = 0; i < count; i++) {
+    const nameLen = view.getUint32(off, true); off += 4;
+    const name = new TextDecoder().decode(buf.subarray(off, off + nameLen)); off += nameLen;
+    const dataLen = view.getUint32(off, true); off += 4;
+    entries.set(name, buf.subarray(off, off + dataLen)); off += dataLen;
+  }
+  return entries;
+}
+
+function uploadAssetBytes(name, data) {
   const nameBytes = new TextEncoder().encode(name);
   const np = wasm.alloc(nameBytes.length);
   if (!np) throw new Error("WASM 内存分配失败");
@@ -106,80 +124,63 @@ async function uploadAsset(name, url, onChunk) {
   wasm.wasm_free(np, nameBytes.length);
   wasm.wasm_free(dp, Math.max(1, data.length));
   if (rc !== 0) throw new Error(`加载资源失败：${name} (${rc})`);
-  return data.length;
 }
 
-async function loadGroup(list, label, startPct, endPct) {
-  const count = list.length;
-  for (let i = 0; i < count; i++) {
-    const [name, url] = list[i];
-    await uploadAsset(name, url, (got, tot) => {
-      const fileTotal = tot || got || 1;
-      const frac = (i + Math.min(1, got / fileTotal)) / count;
-      setProgress(startPct + (endPct - startPct) * frac);
-      setStatus(`${label}：${name} ${(got / 1048576).toFixed(1)} / ${(fileTotal / 1048576).toFixed(1)} MB`, "loading");
-    });
-  }
+async function fetchPack(url, label, startPct, endPct) {
+  const raw = await fetchWithProgress(url, (got, tot) => {
+    const frac = tot ? Math.min(1, got / tot) : 0;
+    setProgress(startPct + (endPct - startPct) * frac);
+    setStatus(`${label}：${(got / 1048576).toFixed(1)} / ${(tot / 1048576).toFixed(1)} MB`, "loading");
+  });
   setProgress(endPct);
+  const entries = parsePack(await gunzip(raw));
+  return entries;
 }
 
-async function initEngine() {
-  const rc = wasm.init();
-  if (rc !== 0) throw new Error(decodeError(wasm));
-}
-
-function ensureNan1() {
-  if (nan1Loaded || !wasm) return Promise.resolve();
-  if (nan1Promise) return nan1Promise;
-  nan1Promise = (async () => {
-    synthEl.disabled = true;
-    setStatus("正在按需加载 NAN1 轻量权重…", "loading");
-    await loadGroup([NAN1_ASSET], "NAN1 权重", 0, 100);
-    setStatus("正在切换到 NAN1…", "loading");
-    await initEngine();
-    nan1Loaded = true;
-    setStatus("NAN1 已就绪。", "ready");
-    synthEl.disabled = false;
-  })().catch((err) => {
-    nan1Promise = null;
-    setStatus("NAN1 加载失败：" + (err && err.message ? err.message : String(err)), "error");
+async function ensureVoice(voiceId) {
+  if (!wasm) return;
+  if (loadedVoices.has(voiceId)) return;
+  if (voicePromises.has(voiceId)) return voicePromises.get(voiceId);
+  const cfg = VOICE_PACKS[voiceId];
+  const p = (async () => {
+    const entries = await fetchPack(`packs/${cfg.file}`, `${cfg.label} 音色包`, 0, 80);
+    const data = entries.get(cfg.entry);
+    if (!data) throw new Error(`${cfg.file} 缺少 ${cfg.entry}`);
+    uploadAssetBytes(cfg.entry, data);
+    setProgress(90);
+    setStatus(`正在切换到 ${cfg.label}…`, "loading");
+    const rc = wasm.init();
+    if (rc !== 0) throw new Error(decodeError(wasm));
+    initialized = true;
+    loadedVoices.add(voiceId);
+    setProgress(100);
+  })();
+  voicePromises.set(voiceId, p);
+  try {
+    await p;
+  } catch (err) {
+    voicePromises.delete(voiceId);
     throw err;
-  });
-  return nan1Promise;
-}
-
-function ensureEnglish() {
-  if (enLoaded || !wasm) return Promise.resolve();
-  if (enPromise) return enPromise;
-  enPromise = (async () => {
-    synthEl.disabled = true;
-    setStatus("检测到英文，正在按需加载英文词典…", "loading");
-    await loadGroup(EN_ASSETS, "英文词典", 0, 100);
-    enLoaded = true;
-    setStatus("英文词典已就绪。", "ready");
-    synthEl.disabled = false;
-  })().catch((err) => {
-    enPromise = null;
-    setStatus("英文词典加载失败：" + (err && err.message ? err.message : String(err)), "error");
-    throw err;
-  });
-  return enPromise;
+  }
 }
 
 voiceEl.addEventListener("change", () => {
-  if (voiceEl.value === "1" && ready && !nan1Loaded) {
-    ensureNan1().catch(() => {});
+  if (voiceEl.value === "1" && ready && !loadedVoices.has("1")) {
+    synthEl.disabled = true;
+    ensureVoice("1")
+      .then(() => { setStatus("NAN1 音色包已就绪。", "ready"); })
+      .catch((err) => { setStatus("NAN1 音色包加载失败：" + (err && err.message ? err.message : String(err)), "error"); })
+      .finally(() => { if (ready) synthEl.disabled = false; });
   }
 });
 
 async function boot() {
   try {
     synthEl.disabled = true;
-    setStatus("正在加载 WebAssembly 引擎…", "loading");
-    const wasmBytes = await fetchWithProgress("aultts_web.wasm", (got, tot) => {
-      setProgress(tot ? (got / tot) * 15 : 5);
-      setStatus(`正在加载推理引擎… ${(got / 1048576).toFixed(1)} MB`, "loading");
-    });
+    setStatus("正在下载公共包…", "loading");
+    const common = await fetchPack("packs/common.pack", "公共包", 0, 35);
+    const wasmBytes = common.get("aultts_web.wasm");
+    if (!wasmBytes) throw new Error("公共包缺少 aultts_web.wasm");
     const imports = {
       __wbindgen_placeholder__: { __wbindgen_describe: () => {} },
       __wbindgen_externref_xform__: {
@@ -190,18 +191,34 @@ async function boot() {
     };
     const { instance } = await WebAssembly.instantiate(wasmBytes, imports);
     wasm = instance.exports;
+    for (const name of COMMON_FILES) {
+      const data = common.get(name);
+      if (!data) throw new Error(`公共包缺少 ${name}`);
+      uploadAssetBytes(name, data);
+    }
 
-    await loadGroup(BASE_ASSETS, "基础模型（NV1 轻量）", 15, 95);
+    const startVoice = voiceEl.value === "1" ? "1" : "0";
+    const cfg = VOICE_PACKS[startVoice];
+    setStatus(`正在下载 ${cfg.label} 音色包…`, "loading");
+    const voiceEntries = await fetchPack(`packs/${cfg.file}`, `${cfg.label} 音色包`, 35, 92);
+    const voiceData = voiceEntries.get(cfg.entry);
+    if (!voiceData) throw new Error(`${cfg.file} 缺少 ${cfg.entry}`);
+    uploadAssetBytes(cfg.entry, voiceData);
+    setProgress(96);
     setStatus("正在初始化前端与后端…", "loading");
     await new Promise((r) => setTimeout(r, 0));
-    await initEngine();
+    const rc = wasm.init();
+    if (rc !== 0) throw new Error(decodeError(wasm));
+    initialized = true;
+    loadedVoices.add(startVoice);
     setProgress(100);
     ready = true;
-    setStatus("模型已就绪，可以开始合成。", "ready");
+    setStatus(`模型已就绪（${cfg.label} 轻量）。`, "ready");
     synthEl.disabled = false;
   } catch (err) {
     console.error(err);
     ready = false;
+    initialized = false;
     setStatus("加载失败：" + (err && err.message ? err.message : String(err)), "error");
     setProgress(0);
   }
@@ -245,8 +262,10 @@ async function synthesize() {
   }
   synthEl.disabled = true;
   try {
-    if (voiceEl.value === "1" && !nan1Loaded) await ensureNan1();
-    if (/[A-Za-z]/.test(text) && !enLoaded) await ensureEnglish();
+    const voiceId = voiceEl.value === "1" ? "1" : "0";
+    if (!loadedVoices.has(voiceId)) {
+      await ensureVoice(voiceId);
+    }
     synthEl.disabled = true;
     setStatus("正在合成…", "busy");
     metaEl.textContent = "推理中…";
@@ -258,7 +277,7 @@ async function synthesize() {
     new Uint8Array(wasm.memory.buffer, tp, textBytes.length).set(textBytes);
     const t0 = performance.now();
     const rc = wasm.synthesize(
-      tp, textBytes.length, Number(voiceEl.value),
+      tp, textBytes.length, Number(voiceId),
       Number(speedEl.value), Number(pitchEl.value), Number(volumeEl.value)
     );
     wasm.wasm_free(tp, textBytes.length);
@@ -273,12 +292,12 @@ async function synthesize() {
     const url = URL.createObjectURL(blob);
     playerEl.src = url;
     downloadEl.href = url;
-    downloadEl.download = `aultts-${voiceEl.value === "1" ? "NAN1" : "NV1"}.wav`;
+    downloadEl.download = `aultts-${voiceId === "1" ? "NAN1" : "NV1"}.wav`;
     downloadEl.hidden = false;
     const audioSec = len / SR;
     metaEl.textContent =
       `${audioSec.toFixed(2)} s · ${len} samples · 推理 ${(ms / 1000).toFixed(2)} s` +
-      ` · ${voiceEl.options[voiceEl.selectedIndex].text} · ${fmtSpeed(+speedEl.value)} · ${fmtPitch(+pitchEl.value)} · ${fmtVolume(+volumeEl.value)}`;
+      ` · ${VOICE_PACKS[voiceId].label} · ${fmtSpeed(+speedEl.value)} · ${fmtPitch(+pitchEl.value)} · ${fmtVolume(+volumeEl.value)}`;
     setStatus("合成完成。", "ready");
     playerEl.play().catch(() => {});
   } catch (err) {

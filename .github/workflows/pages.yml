@@ -37,13 +37,12 @@ jobs:
 
       - name: Assemble static site
         run: |
-          mkdir -p _site/weights
+          mkdir -p _site
           cp -r web/. _site/
-          cp rust/target/wasm32-unknown-unknown/release/aultts_web.wasm _site/aultts_web.wasm
-          for name in frontend.bin ids_v3.tsv zh_tagger.fst zh_verbalizer.fst \
-                      en_tagger.fst en_verbalizer.fst backend_NV1_light.bin backend_NAN1_light.bin; do
-            cp "weights/$name" "_site/weights/$name"
-          done
+          python3 scripts/pack_web.py \
+            --weights weights \
+            --wasm rust/target/wasm32-unknown-unknown/release/aultts_web.wasm \
+            --out _site/packs
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
