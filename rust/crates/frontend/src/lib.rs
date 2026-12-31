@@ -6,6 +6,7 @@ pub mod m2;
 pub mod postprocess;
 pub mod rules;
 pub mod simd;
+pub mod time;
 
 pub fn is_cjk(c: char) -> bool {
     let o = c as u32;

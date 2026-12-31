@@ -1,0 +1,13 @@
+[package]
+name = "aultts-web"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+frontend = { workspace = true }
+backend = { path = "../backend" }

@@ -56,8 +56,8 @@ impl EngineV6 {
         let has_full_nan1 = source.exists("backend_NAN1.bin");
         let has_light_nv1 = source.exists("backend_NV1_light.bin");
         let has_light_nan1 = source.exists("backend_NAN1_light.bin");
-        if !(has_full_nv1 || has_light_nv1) || !(has_full_nan1 || has_light_nan1) {
-            return Err("missing NV1/NAN1 backend weights (need full or light per speaker)".into());
+        if !(has_full_nv1 || has_light_nv1 || has_full_nan1 || has_light_nan1) {
+            return Err("missing backend weights".into());
         }
         Ok(Self {
             fe,
@@ -165,7 +165,7 @@ impl EngineV6 {
             (_, true) => "backend_NV1_light.bin",
             (_, false) => "backend_NV1.bin",
         };
-        let t0 = std::time::Instant::now();
+        let t0 = crate::time::Instant::now();
         let model = self.load_model(file);
         if std::env::var("TTS_PROFILE").is_ok() {
             eprintln!("[prof] model_load {file} {:.1}ms cache={}",

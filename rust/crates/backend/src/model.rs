@@ -433,7 +433,7 @@ pub fn quantize(w: &[f32], cout: usize, cin: usize) -> QMat {
 // 每个任务独立算一段连续输出行，写 y 是连续的；x 的 int8 量化结果只读共享。
 
 pub(crate) fn q8_prepare(x: &[f32], t: usize, cin: usize) -> (Vec<i8>, Vec<f32>, Vec<i32>) {
-    let tp = std::time::Instant::now();
+    let tp = crate::time::Instant::now();
     // aarch64 group=0 默认路径：复用 group 版 16×16 NEON 转置量化，替代逐元素
     // 标量 round/clamp；仅 cin 为 16 倍数时进入，其余走通用路径。
     #[cfg(target_arch = "aarch64")]
@@ -1126,7 +1126,7 @@ fn q8_prof_on() -> bool {
 /// Per-frame/group activation quantization for W8A8 grouped kernels.
 /// group=0 keeps old per-frame single scale; group=32 gives one scale per 32 channels.
 pub(crate) fn q8_prepare_grouped(x: &[f32], t: usize, cin: usize, group: usize) -> (Vec<i8>, Vec<f32>) {
-    let tp = std::time::Instant::now();
+    let tp = crate::time::Instant::now();
     #[cfg(target_arch = "aarch64")]
     let out = if group > 0 && group % 16 == 0 && cin % group == 0 {
         q8_prepare_grouped_neon(x, t, cin, group)
@@ -1896,8 +1896,8 @@ pub fn tts_log(s: &str) {
 pub fn forward(w: &W, ids: &[usize], pr: &[f32], bnd: &[f32], t: usize) -> Vec<f32> {
     let prof = std::env::var("TTS_PROF").is_ok();
     let mut acc = [0f64; 6];
-    let mut tick = || std::time::Instant::now();
-    let mut lap = |t0: std::time::Instant, k: usize| { if prof { acc[k] += t0.elapsed().as_secs_f64() * 1000.0; } };
+    let mut tick = || crate::time::Instant::now();
+    let mut lap = |t0: crate::time::Instant, k: usize| { if prof { acc[k] += t0.elapsed().as_secs_f64() * 1000.0; } };
     let mut t0 = tick();
     let mut h = emb_sum(w, ids, pr, bnd, t);
     lap(t0, 0);

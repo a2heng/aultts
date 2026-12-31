@@ -412,9 +412,9 @@ fn fast_phase_project(mag: &[f32], phase: &[f32], bins: usize, t: usize,
                     im[i] = magp[i] * ui[i];
                 }
             }
-            let q0 = std::time::Instant::now();
+            let q0 = crate::time::Instant::now();
             let wav = crate::dsp::istft(&re, &im, bins, te, n_fft, hop);
-            let q1 = std::time::Instant::now();
+            let q1 = crate::time::Instant::now();
             let (sr, si) = crate::dsp::stft(&wav, n_fft, hop, bins);
             if prof { t_i += (q1 - q0).as_secs_f64(); t_s += q1.elapsed().as_secs_f64(); }
             let frames = 1 + wav.len() / hop;
@@ -487,9 +487,9 @@ fn fast_phase_project(mag: &[f32], phase: &[f32], bins: usize, t: usize,
                 im[i] = magp[i] * pu.sin();
             }
         }
-        let q0 = std::time::Instant::now();
+        let q0 = crate::time::Instant::now();
         let wav = crate::dsp::istft(&re, &im, bins, te, n_fft, hop);
-        let q1 = std::time::Instant::now();
+        let q1 = crate::time::Instant::now();
         let (sr, si) = crate::dsp::stft(&wav, n_fft, hop, bins);
         if prof { t_i += (q1 - q0).as_secs_f64(); t_s += q1.elapsed().as_secs_f64(); }
         let frames = 1 + wav.len() / hop;
@@ -2959,13 +2959,13 @@ pub fn bench_conv_pair(cin: usize, cout: usize, t: usize, iters: usize, group: u
     let w: Vec<f32> = (0..cout * cin).map(|i| ((i * 53 % 97) as f32 / 97.0 - 0.5) * 0.1).collect();
     let b: Vec<f32> = (0..cout).map(|i| (i as f32) * 1e-3).collect();
     let qm = crate::model::quantize(&w, cout, cin);
-    let t0 = std::time::Instant::now();
+    let t0 = crate::time::Instant::now();
     for _ in 0..iters {
         let y = conv1x1_tiled(&x, cin, t, &w, &b, cout);
         std::hint::black_box(&y);
     }
     let fp = t0.elapsed().as_secs_f64() * 1000.0 / iters as f64;
-    let tp = std::time::Instant::now();
+    let tp = crate::time::Instant::now();
     for _ in 0..iters {
         let q = if group == 0 {
             crate::model::q8_prepare(&x, t, cin)
@@ -2976,7 +2976,7 @@ pub fn bench_conv_pair(cin: usize, cout: usize, t: usize, iters: usize, group: u
         std::hint::black_box(&q);
     }
     let prep = tp.elapsed().as_secs_f64() * 1000.0 / iters as f64;
-    let t1 = std::time::Instant::now();
+    let t1 = crate::time::Instant::now();
     for _ in 0..iters {
         let y = crate::model::matmul_q8_auto_group(&x, t, cin, cout, &qm, &b, group);
         std::hint::black_box(&y);
@@ -3284,21 +3284,21 @@ impl V6Model {
         let p = |s: &str| format!("{prefix}.{s}");
         let mid = self.shape(&p("pw1.weight"))[0];
         let prof = prof_on();
-        let t0 = std::time::Instant::now();
+        let t0 = crate::time::Instant::now();
         let dw = self.conv(&p("dw.weight"), x, c, t, c, 5, 2 * dil, dil, c);
         if prof { P_DW_NS.fetch_add(t0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed); }
-        let t1 = std::time::Instant::now();
+        let t1 = crate::time::Instant::now();
         let h = layer_norm_time(&dw, c, t, self.a(&p("ln.weight")), self.a(&p("ln.bias")));
         if prof { P_LN_NS.fetch_add(t1.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed); }
-        let t2 = std::time::Instant::now();
+        let t2 = crate::time::Instant::now();
         let mut pw1 = self.conv(&p("pw1.weight"), &h, c, t, mid, 1, 0, 1, 1);
-        let tg = std::time::Instant::now();
+        let tg = crate::time::Instant::now();
         gelu_slice(&mut pw1);
         if prof {
             P_GELU_NS.fetch_add(tg.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
             P_PW1_NS.fetch_add(t2.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
         }
-        let t3 = std::time::Instant::now();
+        let t3 = crate::time::Instant::now();
         let pw2 = self.conv(&p("pw2.weight"), &pw1, mid, t, c, 1, 0, 1, 1);
         if prof { P_PW2_NS.fetch_add(t3.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed); }
         let gamma = self.a(&p("gamma"));
@@ -3826,7 +3826,7 @@ impl V6Model {
     ) -> (Vec<f32>, Vec<f32>, usize, Option<Vec<f32>>, Option<Vec<f32>>, Vec<f32>, Vec<f32>) {
         let n = tokens.len();
         let prof = std::env::var("TTS_PROFILE").is_ok();
-        let mut tm = std::time::Instant::now();
+        let mut tm = crate::time::Instant::now();
         let t: usize = durs.iter().sum();
         assert!(t > 0, "zero frames");
         // ── frame expansion ──
@@ -4067,7 +4067,7 @@ impl V6Model {
                                          fla_dils[fla_idx.min(1)]);
             fla_idx += 1;
         }
-        if prof { eprintln!("[prof] frame_trunk {:.2}ms", tm.elapsed().as_secs_f64() * 1000.0); tm = std::time::Instant::now(); }
+        if prof { eprintln!("[prof] frame_trunk {:.2}ms", tm.elapsed().as_secs_f64() * 1000.0); tm = crate::time::Instant::now(); }
         // ── ProsodyHead ──
         let head3 = self.conv(
             "prosody.head3.weight", &x, 256, t, 3, 1, 0, 1, 1,
@@ -4304,7 +4304,7 @@ impl V6Model {
         for ti in 0..t {
             f0_cond[ti] = logf0[ti] * v_mask[ti];
         }
-        if prof { eprintln!("[prof] prosody {:.2}ms", tm.elapsed().as_secs_f64() * 1000.0); tm = std::time::Instant::now(); }
+        if prof { eprintln!("[prof] prosody {:.2}ms", tm.elapsed().as_secs_f64() * 1000.0); tm = crate::time::Instant::now(); }
         P_FILM_NS.store(0, std::sync::atomic::Ordering::Relaxed);
         // Inference-time loudness conditioning scale/bias (PR condition only;
         // the envelope gate keeps the unscaled loudness).
@@ -4379,7 +4379,7 @@ impl V6Model {
                 }
             }
         };
-        let tfilm = std::time::Instant::now();
+        let tfilm = crate::time::Instant::now();
         film(&mut dx, "0");
         if prof { P_FILM_NS.fetch_add(tfilm.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed); }
         if let Some(zm) = zmu.as_ref() {
@@ -4403,7 +4403,7 @@ impl V6Model {
         let mut la_idx = 0usize;
         for (bi, dil) in dec_dils.iter().enumerate() {
             self.block(&mut dx, 256, t, &format!("decoder.blocks.{bi}"), *dil);
-            let tf = std::time::Instant::now();
+            let tf = crate::time::Instant::now();
             film(&mut dx, &(bi + 1).to_string());
             if prof { P_FILM_NS.fetch_add(tf.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed); }
             if let Some(zm) = zmu.as_ref() {
@@ -4432,8 +4432,8 @@ impl V6Model {
                       ms(P_FILM_NS.load(std::sync::atomic::Ordering::Relaxed)),
                       ms(crate::model::Q8_PREP_NS.load(std::sync::atomic::Ordering::Relaxed)));
         }
-        if prof { eprintln!("[prof] decoder_blocks {:.2}ms", tm.elapsed().as_secs_f64() * 1000.0); tm = std::time::Instant::now(); }
-        let mut tp = std::time::Instant::now();
+        if prof { eprintln!("[prof] decoder_blocks {:.2}ms", tm.elapsed().as_secs_f64() * 1000.0); tm = crate::time::Instant::now(); }
+        let mut tp = crate::time::Instant::now();
         // 学习式静音/起音包络 gate 头（与 Python EnvelopeGateHead 同口径）：
         // logit = (loud - center) / exp(log_width) + 小残差 MLP(hidden, loud)。
         let gate = if self.has_tensor("decoder.gate_head.inp.weight") {
@@ -4462,7 +4462,7 @@ impl V6Model {
         } else {
             None
         };
-        if prof { eprintln!("[prof]  gate {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = std::time::Instant::now(); }
+        if prof { eprintln!("[prof]  gate {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = crate::time::Instant::now(); }
         // Low-band residual head input in Python is post-block decoder hidden h
         // (`x` in AcousticDecoder.forward_parts after pr_proj/FiLM/blocks/LA),
         // sampled every 2nd main frame.
@@ -4496,13 +4496,13 @@ impl V6Model {
         } else {
             None
         };
-        if prof { eprintln!("[prof]  lf {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = std::time::Instant::now(); }
+        if prof { eprintln!("[prof]  lf {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = crate::time::Instant::now(); }
         let is_mel = self.has_tensor("decoder.mel_head.hid1.weight");
         let (mut lm, mut ph): (Vec<f32>, Vec<f32>) = if is_mel {
             let (lm0, ph0) = self.mel_head_forward(&dx, &logf0, &v_prob_g, t);
             if prof {
                 eprintln!("[prof]  mel_head {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0);
-                tp = std::time::Instant::now();
+                tp = crate::time::Instant::now();
             }
             (lm0, ph0)
         } else {
@@ -4551,19 +4551,19 @@ impl V6Model {
             }
             let mut lm0 = out[0..self.n_bins * t].to_vec();
             let mut ph0 = out[self.n_bins * t..2 * self.n_bins * t].to_vec();
-            if prof { eprintln!("[prof]  out_heads {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = std::time::Instant::now(); }
+            if prof { eprintln!("[prof]  out_heads {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = crate::time::Instant::now(); }
             if self.has_tensor("decoder.spec_post.conv_in.weight") {
                 self.spectral_post_net(&mut lm0, &mut ph0, self.n_bins, t);
             }
-            if prof { eprintln!("[prof]  spec_post {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = std::time::Instant::now(); }
+            if prof { eprintln!("[prof]  spec_post {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = crate::time::Instant::now(); }
             if self.has_tensor("decoder.freq_conv.conv_in.weight") {
                 self.freq_context_net(&mut lm0, &mut ph0, self.n_bins, t);
             }
-            if prof { eprintln!("[prof]  freq_conv {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = std::time::Instant::now(); }
+            if prof { eprintln!("[prof]  freq_conv {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = crate::time::Instant::now(); }
             if self.has_tensor("decoder.harm_gen.last.weight") {
                 self.harmonic_gen_net(&mut lm0, &dx, &logf0, &v_prob_g, self.n_bins, t);
             }
-            if prof { eprintln!("[prof]  harm_gen {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = std::time::Instant::now(); }
+            if prof { eprintln!("[prof]  harm_gen {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = crate::time::Instant::now(); }
             (lm0, ph0)
         };
         // Python order: mel_head (or legacy spec_post/freq_conv/harm) then phase_inc cumulative.
@@ -4580,12 +4580,12 @@ impl V6Model {
                 }
             }
         }
-        if prof { eprintln!("[prof]  phase_inc {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = std::time::Instant::now(); }
+        if prof { eprintln!("[prof]  phase_inc {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = crate::time::Instant::now(); }
         // mel 分支没有 1025 域 PhaseRefineNet（由 hidden 域 mel_phase_res 替代）。
         if !is_mel && self.has_tensor("decoder.phase_refine.conv_in.weight") {
             self.phase_refine_net(&mut lm, &mut ph, self.n_bins, t);
         }
-        if prof { eprintln!("[prof]  phase_refine {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = std::time::Instant::now(); }
+        if prof { eprintln!("[prof]  phase_refine {:.2}ms", tp.elapsed().as_secs_f64() * 1000.0); tp = crate::time::Instant::now(); }
         if self.has_tensor("decoder.phase_gen.conv_in.weight") {
             self.phase_gen_net(&lm, &mut ph, self.n_bins, t);
         }
@@ -4654,7 +4654,7 @@ impl V6Model {
         let prof = std::env::var("TTS_PROFILE").is_ok();
         let w_in = self.a(&format!("{prefix}.conv_in.weight"));
         let b_in = self.a(&format!("{prefix}.conv_in.bias"));
-        let t0 = std::time::Instant::now();
+        let t0 = crate::time::Instant::now();
         let mut x = conv1x1_tiled(&inp, 3, ft, w_in, b_in, hid);
         if prof { eprintln!("[prof]    freq_in {:.2}ms", t0.elapsed().as_secs_f64() * 1000.0); }
         let mut bi = 0usize;
@@ -4664,14 +4664,14 @@ impl V6Model {
             let kf = dws[2];
             let kt = dws[3];
             let dil_f = 1usize << bi;
-            let t1 = std::time::Instant::now();
+            let t1 = crate::time::Instant::now();
             let dw = depthwise_conv2d_freq_time(
                 &x, hid, n_bins, t,
                 self.a(&format!("{p}.dw.weight")), self.a(&format!("{p}.dw.bias")),
                 kf, kt, dil_f,
             );
             if prof { eprintln!("[prof]    freq_dw{bi} {:.2}ms", t1.elapsed().as_secs_f64() * 1000.0); }
-            let i1 = std::time::Instant::now();
+            let i1 = crate::time::Instant::now();
             let h1 = dw;
             let mid = self.shape(&format!("{p}.pw1.weight"))[0];
             let pw1w = self.a(&format!("{p}.pw1.weight"));
@@ -4684,7 +4684,7 @@ impl V6Model {
         }
         let ow = self.a(&format!("{prefix}.out.weight"));
         let ob = self.a(&format!("{prefix}.out.bias"));
-        let t3 = std::time::Instant::now();
+        let t3 = crate::time::Instant::now();
         let o = conv1x1_tiled(&x, hid, ft, ow, ob, 2);
         for i in 0..ft {
             lm[i] += o[i];
@@ -4737,7 +4737,7 @@ impl V6Model {
         }
         if self.has_tensor("decoder.mel_head.mel_unet.enc0.0.dw.weight") {
             let prof = std::env::var("TTS_PROFILE").is_ok();
-            let t0 = std::time::Instant::now();
+            let t0 = crate::time::Instant::now();
             self.mel_unet_refine(&mut mel, n_mels, t);
             if prof { eprintln!("[prof]    mel_unet {:.2}ms", t0.elapsed().as_secs_f64() * 1000.0); }
         }
@@ -5253,7 +5253,7 @@ impl V6Model {
         let c1 = self.shape(&format!("{pfx}.enc1.0.pw.weight"))[0];
         let c2 = self.shape(&format!("{pfx}.bottleneck.0.pw.weight"))[0];
         let prof = std::env::var("TTS_PROFILE").is_ok();
-        let tp = std::time::Instant::now();
+        let tp = crate::time::Instant::now();
         // input: clamped log-mel [1, F, T]
         let mut inp = ScratchVec::uninit(f * t);
         for i in 0..f * t {
@@ -5266,7 +5266,7 @@ impl V6Model {
         } else { s0b };
         let (p0, f0, t0) = Self::mel_unet_pool2d(&s0, c0, f, t);
         if prof { eprintln!("[prof]      unet enc0 {:.2}ms", tp.elapsed().as_secs_f64()*1000.0); }
-        let tp = std::time::Instant::now();
+        let tp = crate::time::Instant::now();
         let s1a = self.mel_unet_block(&p0, c0, c1, f0, t0, &format!("{pfx}.enc1.0"), false, 1);
         let s1b = self.mel_unet_block(&s1a, c1, c1, f0, t0, &format!("{pfx}.enc1.1"), true, 1);
         let s1 = if self.has_tensor(&format!("{pfx}.extra_enc1.dw.weight")) {
@@ -5274,7 +5274,7 @@ impl V6Model {
         } else { s1b };
         let (p1, f1, t1) = Self::mel_unet_pool2d(&s1, c1, f0, t0);
         if prof { eprintln!("[prof]      unet enc1 {:.2}ms", tp.elapsed().as_secs_f64()*1000.0); }
-        let tp = std::time::Instant::now();
+        let tp = crate::time::Instant::now();
         let ba = self.mel_unet_block(&p1, c1, c2, f1, t1,
                                      &format!("{pfx}.bottleneck.0"), false, 1);
         let b0 = self.mel_unet_block(&ba, c2, c2, f1, t1,
@@ -5307,28 +5307,28 @@ impl V6Model {
             self.mel_unet_block(&d1b, c1, c1, f0, t0, &format!("{pfx}.extra_dec1"), true, 2)
         } else { d1b };
         if prof { eprintln!("[prof]      unet b+dec1 {:.2}ms", tp.elapsed().as_secs_f64()*1000.0); }
-        let tp = std::time::Instant::now();
-        let tq = std::time::Instant::now();
+        let tp = crate::time::Instant::now();
+        let tq = crate::time::Instant::now();
         let mut cat0 = ScratchVec::uninit((c1 + c0) * f * t);
         let n0 = c1 * f * t;
         Self::mel_unet_upsample_into(&mut cat0[..n0], &d1, c1, f0, t0, f, t);
         cat0[n0..].copy_from_slice(&s0);
         if prof { eprintln!("[prof]      unet u0 {:.2}ms", tq.elapsed().as_secs_f64()*1000.0); }
-        let tq = std::time::Instant::now();
+        let tq = crate::time::Instant::now();
         let d0a = self.mel_unet_block(&cat0, c1 + c0, c0, f, t,
                                       &format!("{pfx}.dec0.0"), false, 1);
         if prof { eprintln!("[prof]      unet d0.0 {:.2}ms", tq.elapsed().as_secs_f64()*1000.0); }
-        let tq = std::time::Instant::now();
+        let tq = crate::time::Instant::now();
         let d0b = self.mel_unet_block(&d0a, c0, c0, f, t,
                                      &format!("{pfx}.dec0.1"), true, 1);
         let d0 = if self.has_tensor(&format!("{pfx}.extra_dec0.dw.weight")) {
             self.mel_unet_block(&d0b, c0, c0, f, t, &format!("{pfx}.extra_dec0"), true, 2)
         } else { d0b };
         if prof { eprintln!("[prof]      unet d0.1 {:.2}ms", tq.elapsed().as_secs_f64()*1000.0); }
-        let tq = std::time::Instant::now();
+        let tq = crate::time::Instant::now();
         let logits = self.mel_unet_conv3x3_out(&d0, c0, f, t, &format!("{pfx}.out"));
         if prof { eprintln!("[prof]      unet outconv {:.2}ms", tq.elapsed().as_secs_f64()*1000.0); }
-        let tq = std::time::Instant::now();
+        let tq = crate::time::Instant::now();
         let apply = |mv: &mut [f32], lv: &[f32]| {
             for i in 0..mv.len() {
                 let x = mv[i].clamp(-8.0, 5.0);
@@ -5510,7 +5510,7 @@ impl V6Model {
             blo[fi] = lo; bhi[fi] = hi;
             bw0[fi] = 1.0 - w; bw1[fi] = w;
         }
-        let t0 = std::time::Instant::now();
+        let t0 = crate::time::Instant::now();
         for ti in 0..t {
             let f0 = (400.0 * logf0[ti].clamp(-2.5, 1.0).exp()).clamp(60.0, 500.0);
             let gate = voicing[ti].clamp(0.0, 1.0);
@@ -5707,7 +5707,7 @@ impl V6Model {
         voice: &str, speaker_id: usize,
     ) -> Vec<f32> {
         let prof = std::env::var("TTS_PROFILE").is_ok();
-        let t0 = std::time::Instant::now();
+        let t0 = crate::time::Instant::now();
         // 专家权重按 n_experts 截断；row table 内部各自截断；F0 校正保留原始音色 ID
         let sid = speaker_id.min(self.n_experts.saturating_sub(1));
         self.expert_sid.store(sid, std::sync::atomic::Ordering::Relaxed);
@@ -5748,7 +5748,7 @@ impl V6Model {
             }
             durs.push(d);
         }
-        let t1 = std::time::Instant::now();
+        let t1 = crate::time::Instant::now();
         let (mut lm, ph, t, mut lf_res, gate, ss_f0, ss_v) = self.forward_with_htok_spk(
             tokens, word_start, syl_start, tail_punct, &durs, 0.0, 0.0, &htok,
             speaker_id,
@@ -5792,7 +5792,7 @@ impl V6Model {
             }
         }
         if prof { eprintln!("[prof] forward {:.2}ms", t1.elapsed().as_secs_f64() * 1000.0); }
-        let t2 = std::time::Instant::now();
+        let t2 = crate::time::Instant::now();
         let mut re = vec![0.0f32; self.n_bins * t];
         let mut im = vec![0.0f32; self.n_bins * t];
         let mut magv = vec![0.0f32; self.n_bins * t];
@@ -5821,7 +5821,7 @@ impl V6Model {
         };
         if prof { eprintln!("[prof] istft {:.2}ms", t2.elapsed().as_secs_f64() * 1000.0); }
         if let Some(lr) = lf_res.as_ref() {
-            let tlf = std::time::Instant::now();
+            let tlf = crate::time::Instant::now();
             lf_apply_delta(&mut wav, lr);
             if prof { eprintln!("[prof] lf_delta {:.2}ms", tlf.elapsed().as_secs_f64() * 1000.0); }
         }

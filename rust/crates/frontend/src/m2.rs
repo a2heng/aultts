@@ -1216,12 +1216,12 @@ fn prof_on() -> bool {
 }
 
 #[inline]
-fn prof_t0() -> Option<std::time::Instant> {
-    if prof_on() { Some(std::time::Instant::now()) } else { None }
+fn prof_t0() -> Option<crate::time::Instant> {
+    if prof_on() { Some(crate::time::Instant::now()) } else { None }
 }
 
 #[inline]
-fn prof_add(slot: usize, t0: Option<std::time::Instant>) {
+fn prof_add(slot: usize, t0: Option<crate::time::Instant>) {
     if let Some(t) = t0 {
         PROF[slot].fetch_add(t.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
     }
@@ -3688,13 +3688,13 @@ impl M2 {
 
     fn tokenize_with_gate(&self, text: &str, apply_g2pw: bool) -> M2TokenStream {
         let prof = std::env::var("M2_PROFILE").is_ok();
-        let t_norm = std::time::Instant::now();
+        let t_norm = crate::time::Instant::now();
         let lang = if text.chars().any(crate::is_cjk) { "zh" } else { "en" };
         let norm = self.normalize(text, lang);
         let t_norm = t_norm.elapsed().as_secs_f64() * 1000.0;
         let norm_chars: Vec<char> = norm.chars().collect();
         let stage0 = if prof_on() { Some(prof_snap()) } else { None };
-        let t_pred = std::time::Instant::now();
+        let t_pred = crate::time::Instant::now();
         let (seg_abs, mut py_abs, pos_abs, en_map) = self.predict_norm(&norm_chars);
         let gate_starts: Vec<bool> = seg_abs.iter().map(|&x| x == 0 || x == 1).collect();
         let gate_ends: Vec<bool> = seg_abs.iter().map(|&x| x == 0 || x == 3).collect();
@@ -3707,7 +3707,7 @@ impl M2 {
             Vec::new()
         };
         let t_pred = t_pred.elapsed().as_secs_f64() * 1000.0;
-        let t_post = std::time::Instant::now();
+        let t_post = crate::time::Instant::now();
         let mut tokens: Vec<u16> = Vec::new();
         let mut wids: Vec<i32> = Vec::new();
         let mut all_words: Vec<String> = Vec::new();

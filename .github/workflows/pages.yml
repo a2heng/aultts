@@ -1,0 +1,53 @@
+name: Deploy Web Demo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Build WebAssembly inference
+        working-directory: rust
+        run: |
+          RUSTFLAGS='--cfg getrandom_backend="wasm_js"' cargo build --release --target wasm32-unknown-unknown -p aultts-web
+
+      - name: Assemble static site
+        run: |
+          mkdir -p _site/weights
+          cp -r web/. _site/
+          cp rust/target/wasm32-unknown-unknown/release/aultts_web.wasm _site/aultts_web.wasm
+          for name in frontend.bin ids_v3.tsv zh_tagger.fst zh_verbalizer.fst \
+                      en_tagger.fst en_verbalizer.fst backend_NV1_light.bin backend_NAN1_light.bin; do
+            cp "weights/$name" "_site/weights/$name"
+          done
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

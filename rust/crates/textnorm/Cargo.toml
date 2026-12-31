@@ -14,3 +14,6 @@ rustc-hash = "2"
 [[bin]]
 name = "textnorm"
 path = "src/bin/textnorm.rs"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.3", features = ["wasm_js"] }

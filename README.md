@@ -10,10 +10,19 @@ pronunciation; the V6 backend synthesizes the waveform for the two voices
 ## Layout
 
 - `apk/` — Android app (system TTS service + compact UI), version `0.1.4` / `14`.
-- `rust/` — Rust workspace: `textnorm`, `frontend`, `backend`, `capi`.
+- `rust/` — Rust workspace: `textnorm`, `frontend`, `backend`, `capi`, `web`.
 - `aultts/` — Python inference package.
+- `web/` — browser demo powered by WebAssembly and light weights.
 - `weights/` — model weights and frontend tokenizer metadata.
 - `rust/crates/frontend/data/` — runtime lexical tables.
+
+## Web
+
+Client-side inference demo: <https://a2heng.github.io/aultts/>
+
+The page loads only light (Q8) weights and runs entirely in the browser via
+WebAssembly; NAN1 and English dictionaries are fetched on demand. GitHub Pages
+builds and deploys it automatically from `web/`.
 
 ## Python
 

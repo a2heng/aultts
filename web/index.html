@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="aultts — an ultra lightweight TTS with in-browser WebAssembly inference.">
+  <link rel="icon" href="data:,">
+  <title>aultts · web inference</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">a</span>
+      <div>
+        <h1>aultts</h1>
+        <p>an ultra lightweight tts · 浏览器本地推理</p>
+      </div>
+    </div>
+    <nav>
+      <a href="https://github.com/a2heng/aultts" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <section class="panel compose" aria-labelledby="compose-title">
+      <div class="panel-head">
+        <h2 id="compose-title">输入文本</h2>
+        <span class="tag">zh / en</span>
+      </div>
+      <label class="sr-only" for="text">要合成的文本</label>
+      <textarea id="text" maxlength="300" spellcheck="false">今天天气不错，我们出去走走吧。</textarea>
+
+      <div class="controls">
+        <div class="field">
+          <label for="voice">音色</label>
+          <select id="voice">
+            <option value="0">NV1</option>
+            <option value="1">NAN1</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="speed">语速 <output id="speed-val">1.00×</output></label>
+          <input id="speed" type="range" min="0.5" max="2" step="0.05" value="1">
+        </div>
+        <div class="field">
+          <label for="pitch">音高 <output id="pitch-val">+0.00 半音</output></label>
+          <input id="pitch" type="range" min="-6" max="6" step="0.05" value="0">
+        </div>
+        <div class="field">
+          <label for="volume">音量 <output id="volume-val">+0 dB</output></label>
+          <input id="volume" type="range" min="-16" max="16" step="2" value="0">
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="synth" type="button" disabled>合成</button>
+        <span class="hint">首次加载约 42 MB（NV1 轻量权重），NAN1 与英文词典按需加载，推理完全在浏览器本地完成。</span>
+      </div>
+    </section>
+
+    <section class="panel result" aria-labelledby="result-title">
+      <div class="panel-head">
+        <h2 id="result-title">输出</h2>
+        <span id="status-dot" class="dot loading" aria-hidden="true"></span>
+      </div>
+      <p id="status" role="status" aria-live="polite">正在加载模型…</p>
+      <progress id="progress" max="100" value="0"></progress>
+      <div class="player-wrap">
+        <audio id="player" controls preload="none"></audio>
+        <p id="meta" class="meta">尚未合成</p>
+        <a id="download" class="download" hidden>下载 WAV</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>MIT License</span>
+    <span>Rust · WebAssembly · 端侧推理</span>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

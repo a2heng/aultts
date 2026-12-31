@@ -20,11 +20,18 @@ pub fn threads() -> usize {
     if n > 0 {
         return n.max(1);
     }
-    std::thread::available_parallelism()
-        .map(|v| v.get())
-        .unwrap_or(4)
-        .min(4)
-        .max(1)
+    #[cfg(target_arch = "wasm32")]
+    {
+        return 1;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        std::thread::available_parallelism()
+            .map(|v| v.get())
+            .unwrap_or(4)
+            .min(4)
+            .max(1)
+    }
 }
 
 /// 实际参与 Rayon 池/后端并行的有效线程数：统一封顶 4。
@@ -70,7 +77,15 @@ where
     F: FnOnce() -> R + Send,
     R: Send,
 {
-    pool_for(n).install(f)
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = n;
+        f()
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        pool_for(n).install(f)
+    }
 }
 
 /// 在目标线程池中执行一次完整推理（1/2/4/8 线程统一走显式线程池，
