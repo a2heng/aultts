@@ -11,3 +11,4 @@ crate-type = ["cdylib"]
 [dependencies]
 frontend = { workspace = true }
 backend = { path = "../backend" }
+brotli-decompressor = "5"

@@ -1,10 +1,12 @@
 //! WebAssembly bridge for browser inference.
 //!
 //! No wasm-bindgen: JS allocates memory with `alloc`, uploads assets with
-//! `add_asset`, calls `init`, then `synthesize`. Audio is returned as an f32
-//! buffer in linear memory via `audio_ptr` / `audio_len`.
+//! `add_asset` (or a Brotli-compressed bundle with `add_pack`), calls `init`,
+//! then `synthesize`. Audio is returned as an f32 buffer in linear memory via
+//! `audio_ptr` / `audio_len`.
 
 use std::collections::HashMap;
+use std::io::Read;
 use std::sync::{Mutex, OnceLock};
 
 use backend::engine::Engine;
@@ -90,6 +92,68 @@ pub extern "C" fn add_asset(
     };
     let leaked: &'static [u8] = Box::leak(data.to_vec().into_boxed_slice());
     files().lock().unwrap_or_else(|e| e.into_inner()).insert(name.to_string(), leaked);
+    0
+}
+
+fn register_asset(name: &str, data: &[u8]) {
+    let leaked: &'static [u8] = Box::leak(data.to_vec().into_boxed_slice());
+    files()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(name.to_string(), leaked);
+}
+
+/// Decode one Brotli-compressed `AULTTS01` asset bundle and register all entries.
+#[no_mangle]
+pub extern "C" fn add_pack(ptr: *const u8, len: usize) -> i32 {
+    if ptr.is_null() {
+        set_error("null pack");
+        return -1;
+    }
+    let compressed = unsafe { std::slice::from_raw_parts(ptr, len) };
+    let mut raw = Vec::new();
+    let mut decoder = brotli_decompressor::Decompressor::new(compressed, 4096);
+    if let Err(e) = decoder.read_to_end(&mut raw) {
+        set_error(format!("pack decompression failed: {e}"));
+        return -2;
+    }
+    if raw.len() < 12 || &raw[..8] != b"AULTTS01" {
+        set_error("bad pack header");
+        return -3;
+    }
+    let count = u32::from_le_bytes(raw[8..12].try_into().unwrap()) as usize;
+    let mut off = 12usize;
+    let mut entries = Vec::with_capacity(count);
+    for _ in 0..count {
+        if off + 4 > raw.len() {
+            set_error("truncated pack");
+            return -3;
+        }
+        let name_len = u32::from_le_bytes(raw[off..off + 4].try_into().unwrap()) as usize;
+        off += 4;
+        if off + name_len + 4 > raw.len() {
+            set_error("truncated pack");
+            return -3;
+        }
+        let Ok(name) = std::str::from_utf8(&raw[off..off + name_len]) else {
+            set_error("invalid pack entry name");
+            return -3;
+        };
+        let name = name.to_string();
+        off += name_len;
+        let data_len = u32::from_le_bytes(raw[off..off + 4].try_into().unwrap()) as usize;
+        off += 4;
+        if off + data_len > raw.len() {
+            set_error("truncated pack");
+            return -3;
+        }
+        entries.push((name, off, data_len));
+        off += data_len;
+    }
+    for (name, start, n) in entries {
+        register_asset(&name, &raw[start..start + n]);
+    }
+    set_error("");
     0
 }
 

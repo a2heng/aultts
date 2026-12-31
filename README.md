@@ -20,10 +20,10 @@ pronunciation; the V6 backend synthesizes the waveform for the two voices
 
 Client-side inference demo: <https://a2heng.github.io/aultts/>
 
-The page loads a compressed common pack (WebAssembly engine + frontend +
-shared tables) and one compressed voice pack (NV1 or NAN1 light Q8 weights) and
-runs entirely in the browser; the other voice pack is fetched on demand. GitHub
-Pages builds and deploys it automatically from `web/`.
+The page loads a Brotli-compressed common pack (frontend + shared tables), the
+WebAssembly engine, and a compressed voice pack (NV1 or NAN1 light Q8 weights),
+then runs entirely in the browser; the other voice pack is fetched on demand.
+GitHub Pages builds and deploys it automatically from `web/`.
 
 ## Python
 

@@ -1,15 +1,10 @@
 "use strict";
 
 const SR = 24000;
-const PACK_MAGIC = "AULTTS01";
 const VOICE_PACKS = {
-  "0": { file: "NV1.pack", entry: "backend_NV1_light.bin", label: "NV1" },
-  "1": { file: "NAN1.pack", entry: "backend_NAN1_light.bin", label: "NAN1" },
+  "0": { file: "NV1.pack", label: "NV1" },
+  "1": { file: "NAN1.pack", label: "NAN1" },
 };
-const COMMON_FILES = [
-  "frontend.bin", "ids_v3.tsv", "zh_tagger.fst", "zh_verbalizer.fst",
-  "en_tagger.fst", "en_verbalizer.fst",
-];
 
 const $ = (id) => document.getElementById(id);
 const textEl = $("text");
@@ -95,46 +90,19 @@ async function gunzip(bytes) {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-function parsePack(buf) {
-  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-  let off = 0;
-  const magic = new TextDecoder("ascii").decode(buf.subarray(0, 8));
-  off = 8;
-  if (magic !== PACK_MAGIC) throw new Error("权重包格式错误");
-  const count = view.getUint32(off, true); off += 4;
-  const entries = new Map();
-  for (let i = 0; i < count; i++) {
-    const nameLen = view.getUint32(off, true); off += 4;
-    const name = new TextDecoder().decode(buf.subarray(off, off + nameLen)); off += nameLen;
-    const dataLen = view.getUint32(off, true); off += 4;
-    entries.set(name, buf.subarray(off, off + dataLen)); off += dataLen;
-  }
-  return entries;
-}
-
-function uploadAssetBytes(name, data) {
-  const nameBytes = new TextEncoder().encode(name);
-  const np = wasm.alloc(nameBytes.length);
-  if (!np) throw new Error("WASM 内存分配失败");
-  new Uint8Array(wasm.memory.buffer, np, nameBytes.length).set(nameBytes);
-  const dp = wasm.alloc(data.length || 1);
-  if (!dp) throw new Error("WASM 内存分配失败");
-  if (data.length) new Uint8Array(wasm.memory.buffer, dp, data.length).set(data);
-  const rc = wasm.add_asset(np, nameBytes.length, dp, data.length);
-  wasm.wasm_free(np, nameBytes.length);
-  wasm.wasm_free(dp, Math.max(1, data.length));
-  if (rc !== 0) throw new Error(`加载资源失败：${name} (${rc})`);
-}
-
-async function fetchPack(url, label, startPct, endPct) {
+async function addPack(url, label, startPct, endPct) {
   const raw = await fetchWithProgress(url, (got, tot) => {
     const frac = tot ? Math.min(1, got / tot) : 0;
     setProgress(startPct + (endPct - startPct) * frac);
     setStatus(`${label}：${(got / 1048576).toFixed(1)} / ${(tot / 1048576).toFixed(1)} MB`, "loading");
   });
   setProgress(endPct);
-  const entries = parsePack(await gunzip(raw));
-  return entries;
+  const ptr = wasm.alloc(raw.length || 1);
+  if (!ptr) throw new Error("WASM 内存分配失败");
+  if (raw.length) new Uint8Array(wasm.memory.buffer, ptr, raw.length).set(raw);
+  const rc = wasm.add_pack(ptr, raw.length);
+  wasm.wasm_free(ptr, Math.max(1, raw.length));
+  if (rc !== 0) throw new Error(decodeError(wasm));
 }
 
 async function ensureVoice(voiceId) {
@@ -143,10 +111,7 @@ async function ensureVoice(voiceId) {
   if (voicePromises.has(voiceId)) return voicePromises.get(voiceId);
   const cfg = VOICE_PACKS[voiceId];
   const p = (async () => {
-    const entries = await fetchPack(`packs/${cfg.file}`, `${cfg.label} 音色包`, 0, 80);
-    const data = entries.get(cfg.entry);
-    if (!data) throw new Error(`${cfg.file} 缺少 ${cfg.entry}`);
-    uploadAssetBytes(cfg.entry, data);
+    await addPack(`packs/${cfg.file}`, `${cfg.label} 音色包`, 0, 80);
     setProgress(90);
     setStatus(`正在切换到 ${cfg.label}…`, "loading");
     const rc = wasm.init();
@@ -177,10 +142,13 @@ voiceEl.addEventListener("change", () => {
 async function boot() {
   try {
     synthEl.disabled = true;
-    setStatus("正在下载公共包…", "loading");
-    const common = await fetchPack("packs/common.pack", "公共包", 0, 35);
-    const wasmBytes = common.get("aultts_web.wasm");
-    if (!wasmBytes) throw new Error("公共包缺少 aultts_web.wasm");
+    setStatus("正在下载推理引擎…", "loading");
+    const gz = await fetchWithProgress("packs/aultts_web.wasm.gz", (got, tot) => {
+      const frac = tot ? Math.min(1, got / tot) : 0;
+      setProgress(frac * 10);
+      setStatus(`正在下载推理引擎… ${(got / 1048576).toFixed(1)} / ${(tot / 1048576).toFixed(1)} MB`, "loading");
+    });
+    const wasmBytes = await gunzip(gz);
     const imports = {
       __wbindgen_placeholder__: { __wbindgen_describe: () => {} },
       __wbindgen_externref_xform__: {
@@ -191,19 +159,13 @@ async function boot() {
     };
     const { instance } = await WebAssembly.instantiate(wasmBytes, imports);
     wasm = instance.exports;
-    for (const name of COMMON_FILES) {
-      const data = common.get(name);
-      if (!data) throw new Error(`公共包缺少 ${name}`);
-      uploadAssetBytes(name, data);
-    }
+    setStatus("正在下载公共包…", "loading");
+    await addPack("packs/common.pack", "公共包", 10, 30);
 
     const startVoice = voiceEl.value === "1" ? "1" : "0";
     const cfg = VOICE_PACKS[startVoice];
     setStatus(`正在下载 ${cfg.label} 音色包…`, "loading");
-    const voiceEntries = await fetchPack(`packs/${cfg.file}`, `${cfg.label} 音色包`, 35, 92);
-    const voiceData = voiceEntries.get(cfg.entry);
-    if (!voiceData) throw new Error(`${cfg.file} 缺少 ${cfg.entry}`);
-    uploadAssetBytes(cfg.entry, voiceData);
+    await addPack(`packs/${cfg.file}`, `${cfg.label} 音色包`, 30, 92);
     setProgress(96);
     setStatus("正在初始化前端与后端…", "loading");
     await new Promise((r) => setTimeout(r, 0));
