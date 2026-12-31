@@ -1,0 +1,793 @@
+# Pinyin base -> phone sequence (erhua suffix uses ɻ)
+a	a
+ai	ai
+air	ai ɻ
+an	an
+ang	ang
+angr	ang ɻ
+ao	ao
+aor	ao ɻ
+ar	a ɻ
+ba	b a
+bai	b ai
+ban	b an
+bang	b ang
+bangr	b ang ɻ
+banr	b an ɻ
+bao	b ao
+baor	b ao ɻ
+bar	b a ɻ
+bei	b ei
+beir	b ei ɻ
+ben	b en
+benr	b en ɻ
+beng	b eng
+bengr	b eng ɻ
+bi	b i
+bian	b ian
+bianr	b ian ɻ
+biao	b iao
+biaor	b iao ɻ
+bie	b ie
+bier	b ie ɻ
+bin	b in
+bing	b ing
+bingr	b ing ɻ
+bir	b i ɻ
+bo	b o
+bor	b o ɻ
+bu	b u
+bur	b u ɻ
+ca	c a
+cai	c ai
+cair	c ai ɻ
+can	c an
+cang	c ang
+cangr	c ang ɻ
+cao	c ao
+caor	c ao ɻ
+car	c a ɻ
+ce	c e
+ceir	c ei ɻ
+cen	c en
+ceng	c eng
+cengr	c eng ɻ
+cer	c e ɻ
+cha	ch a
+chai	ch ai
+chan	ch an
+chang	ch ang
+changr	ch ang ɻ
+chanr	ch an ɻ
+chao	ch ao
+chaor	ch ao ɻ
+char	ch a ɻ
+che	ch e
+cheir	ch ei ɻ
+chen	ch en
+chenr	ch en ɻ
+cheng	ch eng
+chengr	ch eng ɻ
+cher	ch e ɻ
+chi	ch iii
+chir	ch iii ɻ
+chong	ch ong
+chongr	ch ong ɻ
+chou	ch ou
+chour	ch ou ɻ
+chu	ch u
+chua	ch ua
+chuai	ch uai
+chuan	ch uan
+chuanr	ch uan ɻ
+chuang	ch uang
+chuangr	ch uang ɻ
+chuar	ch ua ɻ
+chui	ch uei
+chuir	ch uei ɻ
+chun	ch uen
+chunr	ch uen ɻ
+chuo	ch uo
+chuor	ch uo ɻ
+chur	ch u ɻ
+ci	c ii
+cir	c ii ɻ
+cong	c ong
+congr	c ong ɻ
+cou	c ou
+cour	c ou ɻ
+cu	c u
+cuan	c uan
+cuanr	c uan ɻ
+cui	c uei
+cuir	c uei ɻ
+cun	c uen
+cunr	c uen ɻ
+cuo	c uo
+cuor	c uo ɻ
+cur	c u ɻ
+da	d a
+dai	d ai
+dair	d ai ɻ
+dan	d an
+dang	d ang
+dangr	d ang ɻ
+danr	d an ɻ
+dao	d ao
+daor	d ao ɻ
+dar	d a ɻ
+de	d e
+dei	d ei
+deir	d ei ɻ
+den	d en
+deng	d eng
+dengr	d eng ɻ
+der	d e ɻ
+di	d i
+dia	d ia
+dian	d ian
+dianr	d ian ɻ
+diangr	d iang ɻ
+diao	d iao
+diaor	d iao ɻ
+diar	d ia ɻ
+die	d ie
+dier	d ie ɻ
+ding	d ing
+dingr	d ing ɻ
+dir	d i ɻ
+diu	d iou
+diur	d iou ɻ
+dong	d ong
+dongr	d ong ɻ
+dou	d ou
+dour	d ou ɻ
+du	d u
+duan	d uan
+duanr	d uan ɻ
+dui	d uei
+duir	d uei ɻ
+dun	d uen
+dunr	d uen ɻ
+duo	d uo
+duor	d uo ɻ
+dur	d u ɻ
+e	e
+ei	ei
+en	en
+eng	eng
+engr	eng ɻ
+er	er
+fa	f a
+fan	f an
+fang	f ang
+fangr	f ang ɻ
+fanr	f an ɻ
+far	f a ɻ
+fei	f ei
+feir	f ei ɻ
+fen	f en
+feng	f eng
+fengr	f eng ɻ
+fenr	f en ɻ
+fiao	f iao
+fo	f o
+for	f o ɻ
+fou	f ou
+four	f ou ɻ
+fu	f u
+fur	f u ɻ
+ga	g a
+gai	g ai
+gair	g ai ɻ
+gan	g an
+gang	g ang
+gangr	g ang ɻ
+ganr	g an ɻ
+gao	g ao
+gaor	g ao ɻ
+gar	g a ɻ
+ge	g e
+gei	g ei
+geir	g ei ɻ
+gen	g en
+geng	g eng
+gengr	g eng ɻ
+genr	g en ɻ
+ger	g e ɻ
+gong	g ong
+gongr	g ong ɻ
+gou	g ou
+gour	g ou ɻ
+gu	g u
+gua	g ua
+guai	g uai
+guan	g uan
+guanr	g uan ɻ
+guang	g uang
+guangr	g uang ɻ
+guar	g ua ɻ
+gui	g uei
+guir	g uei ɻ
+gun	g uen
+gunr	g uen ɻ
+guo	g uo
+guor	g uo ɻ
+gur	g u ɻ
+ha	h a
+hai	h ai
+hair	h ai ɻ
+han	h an
+hanr	h an ɻ
+hang	h ang
+hangr	h ang ɻ
+hao	h ao
+haor	h ao ɻ
+har	h a ɻ
+he	h e
+hei	h ei
+heir	h ei ɻ
+hen	h en
+heng	h eng
+hengr	h eng ɻ
+her	h e ɻ
+hong	h ong
+hongr	h ong ɻ
+hou	h ou
+hour	h ou ɻ
+hu	h u
+hua	h ua
+huai	h uai
+huan	h uan
+huanr	h uan ɻ
+huang	h uang
+huangr	h uang ɻ
+huar	h ua ɻ
+hui	h uei
+huir	h uei ɻ
+hun	h uen
+hunr	h uen ɻ
+huo	h uo
+huor	h uo ɻ
+hur	h u ɻ
+ji	j i
+jia	j ia
+jian	j ian
+jianr	j ian ɻ
+jiang	j iang
+jiangr	j iang ɻ
+jiao	j iao
+jiaor	j iao ɻ
+jiar	j ia ɻ
+jie	j ie
+jier	j ie ɻ
+jin	j in
+jinr	j in ɻ
+jing	j ing
+jingr	j ing ɻ
+jiong	j iong
+jiongr	j iong ɻ
+jir	j i ɻ
+jiu	j iou
+jiur	j iou ɻ
+ju	j v
+juan	j van
+juanr	j van ɻ
+jue	j ve
+juer	j ve ɻ
+jun	j vn
+jur	j v ɻ
+ka	k a
+kai	k ai
+kan	k an
+kanr	k an ɻ
+kang	k ang
+kangr	k ang ɻ
+kao	k ao
+kaor	k ao ɻ
+kar	k a ɻ
+ke	k e
+kei	k ei
+keir	k ei ɻ
+ken	k en
+keng	k eng
+kengr	k eng ɻ
+ker	k e ɻ
+kong	k ong
+kongr	k ong ɻ
+kou	k ou
+kour	k ou ɻ
+ku	k u
+kua	k ua
+kuai	k uai
+kuair	k uai ɻ
+kuan	k uan
+kuanr	k uan ɻ
+kuang	k uang
+kuangr	k uang ɻ
+kuar	k ua ɻ
+kui	k uei
+kuir	k uei ɻ
+kun	k uen
+kunr	k uen ɻ
+kuo	k uo
+kuor	k uo ɻ
+kur	k u ɻ
+la	l a
+lai	l ai
+lan	l an
+lanr	l an ɻ
+lang	l ang
+langr	l ang ɻ
+lao	l ao
+laor	l ao ɻ
+lar	l a ɻ
+le	l e
+lei	l ei
+leir	l ei ɻ
+leng	l eng
+lengr	l eng ɻ
+ler	l e ɻ
+li	l i
+lia	l ia
+lian	l ian
+lianr	l ian ɻ
+liang	l iang
+liangr	l iang ɻ
+liao	l iao
+liaor	l iao ɻ
+liar	l ia ɻ
+lie	l ie
+lier	l ie ɻ
+lin	l in
+ling	l ing
+lingr	l ing ɻ
+lir	l i ɻ
+liu	l iou
+liur	l iou ɻ
+lo	l o
+long	l ong
+longr	l ong ɻ
+lor	l o ɻ
+lou	l ou
+lour	l ou ɻ
+lu	l u
+luan	l uan
+luanr	l uan ɻ
+luir	l uei ɻ
+lun	l uen
+lunr	l uen ɻ
+luo	l uo
+luor	l uo ɻ
+lur	l u ɻ
+lv	l v
+lve	l ve
+lver	l ve ɻ
+lvr	l v ɻ
+ma	m a
+mai	m ai
+mair	m ai ɻ
+man	m an
+manr	m an ɻ
+mang	m ang
+mangr	m ang ɻ
+mao	m ao
+maor	m ao ɻ
+mar	m a ɻ
+me	m e
+mei	m ei
+meir	m ei ɻ
+men	m en
+menr	m en ɻ
+meng	m eng
+mengr	m eng ɻ
+mer	m e ɻ
+mi	m i
+mian	m ian
+mianr	m ian ɻ
+miao	m iao
+miaor	m iao ɻ
+mie	m ie
+mier	m ie ɻ
+min	m in
+ming	m ing
+mingr	m ing ɻ
+mir	m i ɻ
+miu	m iou
+miur	m iou ɻ
+mo	m o
+mor	m o ɻ
+mou	m ou
+mour	m ou ɻ
+mu	m u
+mur	m u ɻ
+na	n a
+nai	n ai
+nair	n ai ɻ
+nan	n an
+nang	n ang
+nangr	n ang ɻ
+nao	n ao
+naor	n ao ɻ
+nar	n a ɻ
+ne	n e
+nei	n ei
+neir	n ei ɻ
+nen	n en
+neng	n eng
+nengr	n eng ɻ
+ner	n e ɻ
+ni	n i
+nia	n ia
+nian	n ian
+nianr	n ian ɻ
+niang	n iang
+niangr	n iang ɻ
+niao	n iao
+niaor	n iao ɻ
+niar	n ia ɻ
+nie	n ie
+nier	n ie ɻ
+nin	n in
+ning	n ing
+ningr	n ing ɻ
+nir	n i ɻ
+niu	n iou
+niur	n iou ɻ
+nong	n ong
+nongr	n ong ɻ
+nou	n ou
+nour	n ou ɻ
+nu	n u
+nuan	n uan
+nuanr	n uan ɻ
+nuo	n uo
+nuor	n uo ɻ
+nur	n u ɻ
+nv	n v
+nve	n ve
+nver	n ve ɻ
+nvr	n v ɻ
+o	o
+or	o ɻ
+ou	ou
+our	ou ɻ
+pa	p a
+pai	p ai
+pair	p ai ɻ
+pan	p an
+panr	p an ɻ
+pang	p ang
+pangr	p ang ɻ
+pao	p ao
+paor	p ao ɻ
+par	p a ɻ
+pei	p ei
+peir	p ei ɻ
+pen	p en
+penr	p en ɻ
+peng	p eng
+pengr	p eng ɻ
+pi	p i
+pian	p ian
+pianr	p ian ɻ
+piao	p iao
+piaor	p iao ɻ
+pie	p ie
+pier	p ie ɻ
+pin	p in
+ping	p ing
+pingr	p ing ɻ
+pir	p i ɻ
+po	p o
+por	p o ɻ
+pou	p ou
+pour	p ou ɻ
+pu	p u
+pur	p u ɻ
+qi	q i
+qia	q ia
+qian	q ian
+qianr	q ian ɻ
+qiang	q iang
+qiangr	q iang ɻ
+qiao	q iao
+qiaor	q iao ɻ
+qiar	q ia ɻ
+qie	q ie
+qier	q ie ɻ
+qin	q in
+qing	q ing
+qingr	q ing ɻ
+qiong	q iong
+qiongr	q iong ɻ
+qir	q i ɻ
+qiu	q iou
+qiur	q iou ɻ
+qu	q v
+quan	q van
+quanr	q van ɻ
+que	q ve
+qunr	q vn ɻ
+quer	q ve ɻ
+qun	q vn
+qur	q v ɻ
+ra	r a
+ran	r an
+rang	r ang
+rangr	r ang ɻ
+ranr	r an ɻ
+rao	r ao
+raor	r ao ɻ
+re	r e
+renr	r en ɻ
+ren	r en
+reng	r eng
+rengr	r eng ɻ
+rer	r e ɻ
+ri	r iii
+rong	r ong
+rongr	r ong ɻ
+rou	r ou
+rour	r ou ɻ
+ru	r u
+rua	r ua
+ruan	r uan
+ruanr	r uan ɻ
+ruar	r ua ɻ
+rui	r uei
+ruir	r uei ɻ
+run	r uen
+ruo	r uo
+ruor	r uo ɻ
+rur	r u ɻ
+sa	s a
+sai	s ai
+sair	s ai ɻ
+san	s an
+sanr	s an ɻ
+sang	s ang
+sangr	s ang ɻ
+sao	s ao
+saor	s ao ɻ
+sar	s a ɻ
+se	s e
+sei	s ei
+seir	s ei ɻ
+sen	s en
+senr	s en ɻ
+seng	s eng
+sengr	s eng ɻ
+ser	s e ɻ
+sha	sh a
+shai	sh ai
+shair	sh ai ɻ
+shan	sh an
+shang	sh ang
+shangr	sh ang ɻ
+shao	sh ao
+shaor	sh ao ɻ
+shar	sh a ɻ
+she	sh e
+shei	sh ei
+sheir	sh ei ɻ
+shen	sh en
+shenr	sh en ɻ
+sheng	sh eng
+shengr	sh eng ɻ
+sher	sh e ɻ
+shi	sh iii
+shir	sh iii ɻ
+shou	sh ou
+shong	sh ong
+shour	sh ou ɻ
+shu	sh u
+shua	sh ua
+shuai	sh uai
+shuan	sh uan
+shuang	sh uang
+shuangr	sh uang ɻ
+shuar	sh ua ɻ
+shui	sh uei
+shuir	sh uei ɻ
+shun	sh uen
+shuo	sh uo
+shuor	sh uo ɻ
+shur	sh u ɻ
+si	s ii
+sir	s ii ɻ
+song	s ong
+songr	s ong ɻ
+sou	s ou
+sour	s ou ɻ
+su	s u
+suan	s uan
+suang	s uang
+suanr	s uan ɻ
+sui	s uei
+suir	s uei ɻ
+sun	s uen
+suo	s uo
+suor	s uo ɻ
+sur	s u ɻ
+ta	t a
+tai	t ai
+tair	t ai ɻ
+tan	t an
+tanr	t an ɻ
+tang	t ang
+tangr	t ang ɻ
+tao	t ao
+taor	t ao ɻ
+tar	t a ɻ
+te	t e
+tei	t ei
+teir	t ei ɻ
+teng	t eng
+tengr	t eng ɻ
+ter	t e ɻ
+ti	t i
+tia	t ia
+tian	t ian
+tianr	t ian ɻ
+tiao	t iao
+tiaor	t iao ɻ
+tie	t ie
+tier	t ie ɻ
+ting	t ing
+tingr	t ing ɻ
+tir	t i ɻ
+tong	t ong
+tongr	t ong ɻ
+tou	t ou
+tour	t ou ɻ
+tu	t u
+tuan	t uan
+tuanr	t uan ɻ
+tui	t uei
+tuir	t uei ɻ
+tun	t uen
+tuo	t uo
+tuor	t uo ɻ
+tur	t u ɻ
+wa	ua
+wai	uai
+wan	uan
+wanr	uan ɻ
+wang	uang
+wangr	uang ɻ
+war	ua ɻ
+wei	uei
+weir	uei ɻ
+wen	uen
+wenr	uen ɻ
+weng	ueng
+wengr	ueng ɻ
+wo	uo
+wor	uo ɻ
+wu	u
+wur	u ɻ
+xi	x i
+xia	x ia
+xian	x ian
+xianr	x ian ɻ
+xiang	x iang
+xiangr	x iang ɻ
+xiao	x iao
+xiaor	x iao ɻ
+xiar	x ia ɻ
+xie	x ie
+xier	x ie ɻ
+xin	x in
+xinr	x in ɻ
+xing	x ing
+xingr	x ing ɻ
+xiong	x iong
+xiongr	x iong ɻ
+xir	x i ɻ
+xiu	x iou
+xiur	x iou ɻ
+xu	x v
+xuan	x van
+xuanr	x van ɻ
+xue	x ve
+xuer	x ve ɻ
+xun	x vn
+xur	x v ɻ
+ya	ia
+yan	ian
+yanr	ian ɻ
+yang	iang
+yangr	iang ɻ
+yao	iao
+yaor	iao ɻ
+yar	ia ɻ
+ye	ie
+yer	ie ɻ
+yi	i
+yin	in
+yinr	in ɻ
+ying	ing
+yingr	ing ɻ
+yir	i ɻ
+yo	io
+yong	iong
+yongr	iong ɻ
+you	iou
+your	iou ɻ
+yu	v
+yuan	van
+yuanr	van ɻ
+yue	ve
+yuer	ve ɻ
+yun	vn
+yur	v ɻ
+za	z a
+zai	z ai
+zair	z ai ɻ
+zan	z an
+zang	z ang
+zangr	z ang ɻ
+zao	z ao
+zaor	z ao ɻ
+zar	z a ɻ
+ze	z e
+zei	z ei
+zeir	z ei ɻ
+zen	z en
+zeng	z eng
+zengr	z eng ɻ
+zer	z e ɻ
+zha	zh a
+zhai	zh ai
+zhan	zh an
+zhang	zh ang
+zhangr	zh ang ɻ
+zhao	zh ao
+zhaor	zh ao ɻ
+zhar	zh a ɻ
+zhe	zh e
+zhei	zh ei
+zheir	zh ei ɻ
+zhen	zh en
+zhenr	zh en ɻ
+zheng	zh eng
+zhengr	zh eng ɻ
+zher	zh e ɻ
+zhi	zh iii
+zhir	zh iii ɻ
+zhong	zh ong
+zhongr	zh ong ɻ
+zhou	zh ou
+zhour	zh ou ɻ
+zhu	zh u
+zhua	zh ua
+zhuai	zh uai
+zhuan	zh uan
+zhuanr	zh uan ɻ
+zhuang	zh uang
+zhuangr	zh uang ɻ
+zhuar	zh ua ɻ
+zhui	zh uei
+zhuir	zh uei ɻ
+zhun	zh uen
+zhunr	zh uen ɻ
+zhuo	zh uo
+zhuor	zh uo ɻ
+zhur	zh u ɻ
+zi	z ii
+zir	z ii ɻ
+zong	z ong
+zongr	z ong ɻ
+zou	z ou
+zour	z ou ɻ
+zu	z u
+zuan	z uan
+zuanr	z uan ɻ
+zui	z uei
+zuir	z uei ɻ
+zun	z uen
+zuo	z uo
+zuor	z uo ɻ
+zur	z u ɻ
+biang	b iang

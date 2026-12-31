@@ -1,0 +1,15 @@
+[package]
+name = "capi"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+name = "a2heng_tts_capi"
+crate-type = ["cdylib"]
+
+[dependencies]
+jni = "0.21"
+rayon = "1"
+backend = { path = "../backend" }
+frontend = { path = "../frontend" }

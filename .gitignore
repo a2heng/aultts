@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+*.wav
+*.opus
+
+# Rust
+rust/target/
+
+# Android / Gradle
+apk/.gradle/
+apk/build/
+apk/app/build/
+apk/.kotlin/
+apk/app/src/main/jniLibs/
+
+# Python env / OS
+.venv/
+.DS_Store

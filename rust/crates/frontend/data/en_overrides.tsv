@@ -1,0 +1,10 @@
+# Whole-word pronunciation overrides (word<TAB>phones, whitespace-separated, no stress marks)
+# Spelling rules live in en_spell.txt.
+sql	S IY K W AH L
+faq	F AE K
+youtube	Y UW T UW B
+tiktok	T IH K T AH K
+kubernetes	K UW B ER N IY T IH S
+tik	T IH K
+tok	T AH K
+oled	OW L EH D

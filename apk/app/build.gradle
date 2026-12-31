@@ -1,0 +1,149 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Rust JNI crate (capi) is cross-compiled with the Android NDK and stripped
+// into jniLibs/<abi>/liba2heng_tts_capi.so before the APK is packaged.
+def home = System.getProperty('user.home')
+def ndkDir = file(System.getenv('ANDROID_NDK_HOME') ?: "$home/Android/Sdk/ndk/29.0.14206865")
+def cargoBin = System.getenv('CARGO') ?: "$home/.cargo/bin/cargo"
+def rustDir = file(findProperty('rustDir') ?: '../../rust')
+
+def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
+def hostTag = isWindows ? 'windows-x86_64' : 'linux-x86_64'
+def toolBin = file("$ndkDir/toolchains/llvm/prebuilt/$hostTag/bin")
+
+def abiConfigs = [
+    'arm64': [
+        rustTarget: 'aarch64-linux-android',
+        jniAbi    : 'arm64-v8a',
+        clang     : 'aarch64-linux-android26-clang',
+        linkerEnv : 'CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER',
+    ],
+    'armv7': [
+        rustTarget: 'armv7-linux-androideabi',
+        jniAbi    : 'armeabi-v7a',
+        clang     : 'armv7a-linux-androideabi26-clang',
+        linkerEnv : 'CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER',
+        rustFlags : '-C target-feature=+neon,+vfp4',
+    ],
+]
+def abiName = (findProperty('abi') ?: 'arm64').toString()
+def abiCfg = abiConfigs[abiName]
+if (abiCfg == null) throw new GradleException("unknown abi=$abiName (use arm64 or armv7)")
+
+// Packaging switches: default includes both full and light weights.
+// -Pv6FullOnly=true  -> only full FP32 backend weights
+// -Pv6LightOnly=true -> only light Q8 backend weights
+// -Pm2LightOnly=true -> only light Q8 frontend weights
+def v6FullOnly = (findProperty('v6FullOnly') ?: 'false').toString().toLowerCase() in ['1', 'true']
+def v6LightOnly = (findProperty('v6LightOnly') ?: 'false').toString().toLowerCase() in ['1', 'true']
+def m2LightOnly = (findProperty('m2LightOnly') ?: 'false').toString().toLowerCase() in ['1', 'true']
+if (v6FullOnly && v6LightOnly) throw new GradleException('v6FullOnly and v6LightOnly are mutually exclusive')
+def coexist = (findProperty('coexist') ?: 'false').toString().toLowerCase() in ['1', 'true']
+
+def soFile = file("$rustDir/target/${abiCfg.rustTarget}/release/liba2heng_tts_capi.so")
+def jniDir = file("src/main/jniLibs/${abiCfg.jniAbi}")
+def soOut = new File(jniDir, 'liba2heng_tts_capi.so')
+def clangWrapper = isWindows ? "$toolBin/${abiCfg.clang}.cmd" : "$toolBin/${abiCfg.clang}"
+def stripBin = isWindows ? "$toolBin/llvm-strip.exe" : "$toolBin/llvm-strip"
+def cargoExe = isWindows ? "${cargoBin}.exe" : cargoBin
+
+tasks.register('cargoNdk', Exec) {
+    workingDir rustDir
+    environment abiCfg.linkerEnv, clangWrapper
+    if (abiCfg.rustFlags) {
+        def flagsEnv = 'CARGO_TARGET_' + abiCfg.rustTarget.toUpperCase().replace('-', '_') + '_RUSTFLAGS'
+        environment flagsEnv, abiCfg.rustFlags
+    }
+    environment 'TARGET_CC', clangWrapper
+    environment 'TARGET_AR', isWindows ? "$toolBin/llvm-ar.exe" : "$toolBin/llvm-ar"
+    environment 'CC_' + abiCfg.rustTarget, clangWrapper
+    environment 'AR_' + abiCfg.rustTarget, isWindows ? "$toolBin/llvm-ar.exe" : "$toolBin/llvm-ar"
+    commandLine cargoExe, 'build', '--release', '--target', abiCfg.rustTarget, '-p', 'capi'
+    outputs.upToDateWhen { false }
+    inputs.files(fileTree("$rustDir/crates") {
+        include '**/*.rs', '**/*.c', '**/Cargo.toml', '**/build.rs', '**/data/*.tsv', '**/data/*.txt'
+    })
+    inputs.file file("$rustDir/Cargo.toml")
+    outputs.file soFile
+}
+
+tasks.register('stripSo', Exec) {
+    dependsOn 'cargoNdk'
+    inputs.file soFile
+    outputs.upToDateWhen { false }
+    doFirst { jniDir.mkdirs() }
+    commandLine stripBin, '--strip-unneeded', soFile, '-o', soOut
+    outputs.file soOut
+}
+
+tasks.named('preBuild') { dependsOn 'stripSo' }
+
+android {
+    namespace 'com.a2heng.tts'
+    compileSdk 37
+
+    defaultConfig {
+        applicationId coexist ? 'com.a2heng.tts.coexist' : 'com.a2heng.tts'
+        minSdk 26
+        targetSdk 35
+        versionCode 14
+        versionName '0.1.4'
+        manifestPlaceholders = [
+            appLabel: coexist ? 'aultts 共存' : 'aultts',
+            ttsLabel: coexist ? 'aultts 共存 (Rust)' : 'aultts (Rust)',
+        ]
+        buildConfigField "boolean", "V6_FULL_ONLY", "${v6FullOnly}"
+        buildConfigField "boolean", "V6_LIGHT_ONLY", "${v6LightOnly}"
+        buildConfigField "boolean", "M2_LIGHT_ONLY", "${m2LightOnly}"
+        ndk { abiFilters abiCfg.jniAbi }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    def backendAssets = v6FullOnly ? ['backend_NV1.bin', 'backend_NAN1.bin']
+        : (v6LightOnly ? ['backend_NV1_light.bin', 'backend_NAN1_light.bin']
+                       : ['backend_NV1.bin', 'backend_NV1_light.bin', 'backend_NAN1.bin', 'backend_NAN1_light.bin'])
+    def m2Assets = m2LightOnly ? ['frontend.bin'] : ['frontend.bin', 'frontend_full.bin']
+    def modelAssets = backendAssets + ['ids_v3.tsv'] + m2Assets + [
+        'zh_tagger.fst', 'zh_verbalizer.fst', 'en_tagger.fst', 'en_verbalizer.fst',
+    ]
+    def modelDir = file(findProperty('modelDir') ?: '../../weights')
+    def stageModelAssets = tasks.register('stageModelAssets', Sync) {
+        inputs.property('modelAssets', modelAssets)
+        from(modelDir) { include modelAssets }
+        into(layout.buildDirectory.dir('staged-assets/weights'))
+        doFirst {
+            modelAssets.each { name ->
+                if (!new File(modelDir, name).isFile()) {
+                    throw new GradleException("modelDir missing required asset: $name ($modelDir)")
+                }
+            }
+        }
+    }
+    sourceSets {
+        main { assets.srcDirs = [layout.buildDirectory.dir('staged-assets'), file('src/main/assets')] }
+    }
+    preBuild.dependsOn(stageModelAssets)
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            signingConfig signingConfigs.debug
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                    'proguard-rules.pro'
+        }
+    }
+    packaging { jniLibs { useLegacyPackaging = false } }
+    androidResources { noCompress += ['bin'] }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity:1.13.0'
+}

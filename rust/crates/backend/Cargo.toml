@@ -1,0 +1,21 @@
+[package]
+name = "backend"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+rayon = "1"
+rustfft = "6.4.1"
+frontend = { path = "../frontend" }
+
+[[bin]]
+name = "aultts-backend"
+path = "src/bin/backend.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+
+[build-dependencies]
+cc = "1"

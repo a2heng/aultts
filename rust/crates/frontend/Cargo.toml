@@ -1,0 +1,16 @@
+[package]
+name = "frontend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Pure-Rust M2 frontend: text normalization -> model -> IDS tokens"
+
+[dependencies]
+textnorm = { workspace = true }
+rayon = "1"
+regex = "1"
+
+[[bin]]
+name = "aultts-frontend"
+path = "src/bin/frontend.rs"

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 系统 TTS 设置里的“引擎设置”入口；Huawei/HarmonyOS 的 TTS 界面会读这个。 -->
+<tts-engine xmlns:android="http://schemas.android.com/apk/res/android">
+    <settingsActivity android:name=".MainActivity"/>
+</tts-engine>
